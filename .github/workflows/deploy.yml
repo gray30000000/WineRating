@@ -27,23 +27,6 @@ jobs:
 
       - run: npm ci
 
-      # If the SUPABASE_URL and SUPABASE_KEY repository variables are set
-      # (Settings -> Secrets and variables -> Actions -> Variables), use them.
-      # Otherwise the values committed in src/environments/environment.ts are used.
-      - name: Write Supabase settings
-        env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
-        run: |
-          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_KEY" ]; then
-            node -e "require('fs').writeFileSync('src/environments/environment.ts',
-              'export const environment = ' + JSON.stringify({
-                supabaseUrl: process.env.SUPABASE_URL,
-                supabaseKey: process.env.SUPABASE_KEY,
-              }, null, 2) + ';\n')"
-            echo "Using Supabase settings from repository variables."
-          fi
-
       # Project sites live under /<repo-name>/; user sites (<name>.github.io) live at /.
       - name: Build
         run: |
@@ -53,7 +36,7 @@ jobs:
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist/product-rating/browser
+          path: dist/wine-rating/browser
 
   deploy:
     needs: build

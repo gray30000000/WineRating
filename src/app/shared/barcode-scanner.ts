@@ -47,7 +47,7 @@ const NATIVE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_3
         </form>
         @if (allowSkip()) {
           <button type="button" class="btn ghost on-dark" (click)="skipped.emit()">
-            No barcode? Add the product by name
+            No barcode? Add the wine by name
           </button>
         }
       </div>
@@ -88,7 +88,7 @@ export class BarcodeScanner implements AfterViewInit, OnDestroy {
     const video = this.video().nativeElement;
     video.srcObject = this.stream;
     await video.play().catch(() => undefined);
-    this.status.set('Point the camera at the barcode');
+    this.status.set('Point the camera at the barcode on the back label');
 
     const detect = (await nativeDetector()) ?? (await zxingDetector());
     this.loop(video, detect);

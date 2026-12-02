@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal } fro
 import { PhotoService } from '../core/photo.service';
 import { Icon } from './icon';
 
-/** Shows a private stored photo (by storage path), falling back to a public image URL. */
+/** Shows your stored bottle photo (by photo id), falling back to a public image URL, then a bottle icon. */
 @Component({
   selector: 'app-photo',
   imports: [Icon],
@@ -16,12 +16,12 @@ import { Icon } from './icon';
         <img [src]="s" [alt]="alt()" loading="lazy" (error)="onError(s)" />
       }
     } @else {
-      <span class="photo-empty"><app-icon name="box" [size]="28" /></span>
+      <span class="photo-empty"><app-icon name="bottle" [size]="28" /></span>
     }
   `,
 })
 export class Photo {
-  path = input<string | null | undefined>(null);
+  photoId = input<string | null | undefined>(null);
   fallbackUrl = input<string | null | undefined>(null);
   alt = input('');
   zoomable = input(false);
@@ -31,17 +31,17 @@ export class Photo {
 
   constructor() {
     effect(() => {
-      const path = this.path();
+      const id = this.photoId();
       const fallback = this.fallbackUrl() ?? null;
-      if (!path) {
+      if (!id) {
         this.src.set(fallback);
         return;
       }
       this.src.set(null);
       this.photos
-        .url(path)
-        .then((url) => this.path() === path && this.src.set(url))
-        .catch(() => this.path() === path && this.src.set(fallback));
+        .url(id)
+        .then((url) => this.photoId() === id && this.src.set(url))
+        .catch(() => this.photoId() === id && this.src.set(fallback));
     });
   }
 

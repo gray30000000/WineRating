@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "product-rating": {
+    "wine-rating": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:class": {
@@ -80,10 +80,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "product-rating:build:production"
+              "buildTarget": "wine-rating:build:production"
             },
             "development": {
-              "buildTarget": "product-rating:build:development"
+              "buildTarget": "wine-rating:build:development"
             }
           },
           "defaultConfiguration": "development"

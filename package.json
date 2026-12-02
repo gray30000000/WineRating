@@ -1,5 +1,5 @@
 {
-  "name": "product-rating",
+  "name": "wine-rating",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
@@ -18,7 +18,6 @@
     "@angular/platform-browser": "^21.2.0",
     "@angular/router": "^21.2.0",
     "@angular/service-worker": "^21.2.0",
-    "@supabase/supabase-js": "^2.109.0",
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",
     "rxjs": "~7.8.0",

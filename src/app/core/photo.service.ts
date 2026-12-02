@@ -1,15 +1,12 @@
-import { Injectable, inject } from '@angular/core';
-import { AuthService } from './auth.service';
-import { supabase } from './supabase';
+import { Injectable } from '@angular/core';
+import { idb } from './db';
 
-const BUCKET = 'photos';
 const MAX_SIDE = 1280;
-const URL_TTL_SECONDS = 60 * 60;
 
+/** Your bottle photos, stored as JPEG blobs in the browser (IndexedDB). */
 @Injectable({ providedIn: 'root' })
 export class PhotoService {
-  private auth = inject(AuthService);
-  private urls = new Map<string, { url: Promise<string>; expires: number }>();
+  private urls = new Map<string, Promise<string>>();
 
   /** Shrinks a camera photo to a JPEG of at most 1280px on its long side. */
   async compress(file: Blob): Promise<Blob> {
@@ -29,36 +26,45 @@ export class PhotoService {
     );
   }
 
-  async upload(blob: Blob): Promise<string> {
-    const path = `${this.auth.uid}/${crypto.randomUUID()}.jpg`;
-    const { error } = await supabase().storage.from(BUCKET).upload(path, blob, {
-      contentType: 'image/jpeg',
-      cacheControl: '31536000',
-    });
-    if (error) throw new Error(`Photo upload failed: ${error.message}`);
-    return path;
+  async save(blob: Blob, id: string = crypto.randomUUID()): Promise<string> {
+    await idb.put('photos', blob, id);
+    this.forget(id);
+    return id;
   }
 
-  async remove(path: string): Promise<void> {
-    this.urls.delete(path);
-    await supabase().storage.from(BUCKET).remove([path]);
+  async remove(id: string): Promise<void> {
+    this.forget(id);
+    await idb.delete('photos', id);
   }
 
-  /** Short-lived URL for a private photo (cached until shortly before it expires). */
-  url(path: string): Promise<string> {
-    const cached = this.urls.get(path);
-    if (cached && cached.expires > Date.now()) return cached.url;
-    const url = supabase()
-      .storage.from(BUCKET)
-      .createSignedUrl(path, URL_TTL_SECONDS)
-      .then(({ data, error }) => {
-        if (error || !data) {
-          this.urls.delete(path);
-          throw new Error(error?.message ?? 'Photo not found');
+  blob(id: string): Promise<Blob | undefined> {
+    return idb.get<Blob>('photos', id);
+  }
+
+  /** Object URL for a stored photo (cached for the life of the page). */
+  url(id: string): Promise<string> {
+    let url = this.urls.get(id);
+    if (!url) {
+      url = this.blob(id).then((b) => {
+        if (!b) {
+          this.urls.delete(id);
+          throw new Error('Photo not found');
         }
-        return data.signedUrl;
+        return URL.createObjectURL(b);
       });
-    this.urls.set(path, { url, expires: Date.now() + (URL_TTL_SECONDS - 300) * 1000 });
+      this.urls.set(id, url);
+    }
     return url;
+  }
+
+  /** Drops every cached object URL (after deleting or importing everything). */
+  forgetAll(): void {
+    for (const id of [...this.urls.keys()]) this.forget(id);
+  }
+
+  private forget(id: string): void {
+    const url = this.urls.get(id);
+    this.urls.delete(id);
+    void url?.then((u) => URL.revokeObjectURL(u)).catch(() => undefined);
   }
 }

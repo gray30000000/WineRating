@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
-import { AuthService } from './core/auth.service';
 import { ToastService } from './core/toast.service';
+import { WineService } from './core/wine.service';
 import { Icon } from './shared/icon';
 
 @Component({
@@ -10,22 +10,23 @@ import { Icon } from './shared/icon';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="content" [class.with-tabs]="auth.user()">
+    <main class="content">
+      @if (wines.loadError(); as err) {
+        <p class="alert error">Your wines couldn’t be loaded: {{ err }}</p>
+      }
       <router-outlet />
     </main>
 
-    @if (auth.user()) {
-      <nav class="tabbar" aria-label="Main">
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-          <app-icon name="star" /><span>Ratings</span>
-        </a>
-        <a routerLink="/rate" class="tab-primary" aria-label="Rate a product">
-          <span class="fab"><app-icon name="plus" [size]="28" /></span><span>Rate</span>
-        </a>
-        <a routerLink="/groups" routerLinkActive="active"><app-icon name="users" /><span>Groups</span></a>
-        <a routerLink="/account" routerLinkActive="active"><app-icon name="user" /><span>Me</span></a>
-      </nav>
-    }
+    <nav class="tabbar" aria-label="Main">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        <app-icon name="glass" /><span>Wines</span>
+      </a>
+      <a routerLink="/rate" class="tab-primary" aria-label="Rate a wine">
+        <span class="fab"><app-icon name="plus" [size]="28" /></span><span>Rate</span>
+      </a>
+      <a routerLink="/insights" routerLinkActive="active"><app-icon name="chart" /><span>Insights</span></a>
+      <a routerLink="/settings" routerLinkActive="active"><app-icon name="settings" /><span>Settings</span></a>
+    </nav>
 
     @if (updateReady()) {
       <div class="update-banner" role="status">
@@ -40,20 +41,12 @@ import { Icon } from './shared/icon';
   `,
 })
 export class App {
-  protected auth = inject(AuthService);
   protected toast = inject(ToastService);
-  private router = inject(Router);
+  protected wines = inject(WineService);
   private swUpdate = inject(SwUpdate);
   protected updateReady = signal(false);
 
   constructor() {
-    // Back from an emailed login link: continue to the page that asked for login (e.g. an invite link).
-    void this.auth.ready.then(() => {
-      if (!this.auth.user()) return;
-      const url = this.auth.takeReturnUrl();
-      if (url) void this.router.navigateByUrl(url, { replaceUrl: true });
-    });
-
     // Installed app: offer to reload when a new version has been deployed.
     if (this.swUpdate.isEnabled) {
       this.swUpdate.versionUpdates.subscribe((e) => {
